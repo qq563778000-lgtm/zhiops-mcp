@@ -1,0 +1,38 @@
+services:
+  mcp:
+    image: "${MCP_IMAGE:-ghcr.io/qq563778000-lgtm/zhiops-mcp-server}:${MCP_VERSION:?Set MCP_VERSION to an explicit release version}"
+    container_name: "${MCP_CONTAINER_NAME:-zhiops-mcp}"
+    labels:
+      io.zhiops.mcp.managed: "true"
+      io.zhiops.mcp.image: "${MCP_IMAGE:-ghcr.io/qq563778000-lgtm/zhiops-mcp-server}:${MCP_VERSION:?Set MCP_VERSION to an explicit release version}"
+      io.zhiops.mcp.port: "18081"
+      io.zhiops.mcp.version: "${MCP_VERSION:?Set MCP_VERSION to an explicit release version}"
+    user: "0:0"
+    network_mode: host
+    command:
+      - --mode=panel
+      - --listen=127.0.0.1:18081
+      - --panel-socket=/etc/zhiops/mcp-runtime/core.sock
+    volumes:
+      - type: bind
+        source: /etc/zhiops/mcp-runtime
+        target: /etc/zhiops/mcp-runtime
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1.0
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/mcp-zhiops", "--healthcheck", "--listen=127.0.0.1:18081"]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
